@@ -1,6 +1,6 @@
 {
   "name": "sales-database",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "",
   "main": "electron-main.js",
   "scripts": {
@@ -44,13 +44,15 @@
       "backend/**/*",
       "!backend/node_modules{,/**/*}",
       "frontend/dist/**/*",
-      "package.json"
+      "package.json",
+      "electron-preload.js"
     ],
     "publish": [
       {
         "provider": "github",
         "owner": "Mad-Max999",
-        "repo": "celeritas-crm"
+        "repo": "celeritas-crm",
+        "releaseType": "release"
       }
     ]
   }
