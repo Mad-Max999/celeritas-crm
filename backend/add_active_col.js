@@ -1,0 +1,1 @@
+const sqlite3 = require('sqlite3').verbose(); const db = new sqlite3.Database('sales_data.db'); db.run('ALTER TABLE Users ADD COLUMN active INTEGER DEFAULT 1', (err) => { if (err) console.error(err); else console.log('Successfully added active column to Users table'); });

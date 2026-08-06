@@ -1,0 +1,57 @@
+{
+  "name": "sales-database",
+  "version": "1.0.0",
+  "description": "",
+  "main": "electron-main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder -w"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "electron": "^43.3.0",
+    "electron-builder": "^26.15.3"
+  },
+  "dependencies": {
+    "@ngrok/ngrok": "^1.7.0",
+    "axios": "^1.19.0",
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "electron-updater": "^6.8.9",
+    "express": "^5.2.1",
+    "jsdom": "^29.1.1",
+    "node-cron": "^4.6.0",
+    "papaparse": "^5.5.4",
+    "pg": "^8.22.0",
+    "png-to-ico": "^3.0.2",
+    "puppeteer": "^25.5.0"
+  },
+  "build": {
+    "appId": "com.celeritas.crm",
+    "productName": "Celeritas CRM",
+    "directories": {
+      "output": "dist-electron-v28"
+    },
+    "win": {
+      "target": "nsis"
+    },
+    "files": [
+      "electron-main.js",
+      "backend/**/*",
+      "!backend/node_modules{,/**/*}",
+      "frontend/dist/**/*",
+      "package.json"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Mad-Max999",
+        "repo": "celeritas-crm"
+      }
+    ]
+  }
+}
