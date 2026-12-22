@@ -22,6 +22,9 @@ function App() {
       });
       window.electronAPI.onUpdateDownloaded((info) => {
         setUpdateStatus('downloaded');
+        setTimeout(() => {
+          if (window.electronAPI) window.electronAPI.installUpdate();
+        }, 3000);
       });
       window.electronAPI.onUpdateError((error) => {
         console.error('Update error:', error);
@@ -69,19 +72,20 @@ function App() {
   return (
     <Router>
       <div className="App">
-        {updateStatus && updateStatus !== 'error' && (
-          <div style={{ background: 'linear-gradient(90deg, var(--primary) 0%, #1a365d 100%)', color: 'white', padding: '12px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', zIndex: 1000, boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}>
+        {updateStatus && (
+          <div style={{ background: 'linear-gradient(90deg, var(--primary-accent) 0%, #1a365d 100%)', color: 'white', padding: '12px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', zIndex: 1000, boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}>
             <div>
               <strong style={{ fontSize: '1.1rem', display: 'block', marginBottom: '4px' }}>✨ Update Available! (v{updateInfo?.version || 'New'})</strong>
               <div style={{ fontSize: '0.9rem', opacity: 0.9 }}>
                 {updateStatus === 'available' && 'A new version is available. Click download to get the latest features and bug fixes.'}
                 {updateStatus === 'downloading' && `Downloading update... ${downloadProgress}%`}
-                {updateStatus === 'downloaded' && 'Download complete! The application is ready to restart and install.'}
+                {updateStatus === 'downloaded' && 'Download complete! The application is restarting to install the update...'}
+                {updateStatus === 'error' && 'An error occurred while checking for or downloading updates. Please try again later.'}
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center' }}>
               {updateStatus === 'available' && (
-                <button onClick={handleDownloadUpdate} style={{ background: 'white', color: 'var(--primary)', border: 'none', padding: '8px 20px', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer', transition: 'all 0.2s', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>Download Update</button>
+                <button onClick={handleDownloadUpdate} style={{ background: 'white', color: 'var(--primary-accent)', border: 'none', padding: '8px 20px', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer', transition: 'all 0.2s', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>Download Update</button>
               )}
               {updateStatus === 'downloading' && (
                 <div style={{ width: '200px', background: 'rgba(255,255,255,0.2)', height: '10px', borderRadius: '5px', overflow: 'hidden' }}>

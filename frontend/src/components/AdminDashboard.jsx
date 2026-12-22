@@ -42,6 +42,7 @@ import {
   LabelList
 } from 'recharts';
 import AgentReports from './AgentReports';
+import SalesAgentReports from './SalesAgentReports';
 
 const API_URL = '/api';
 
@@ -51,16 +52,20 @@ const COLORS = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'
 function AdminDashboard({ user, onLogout }) {
   const [activeTab, setActiveTab] = useState('overview');
   const [globalAgentFilter, setGlobalAgentFilter] = useState('');
+  const [overviewStartDate, setOverviewStartDate] = useState('');
+  const [overviewEndDate, setOverviewEndDate] = useState('');
   
   // Data State
   const [stats, setStats] = useState({ totalLeads: 0, convertedLeads: 0, statusBreakdown: [], dailyLeads: [], agentLeads: [] });
   const [salesAgents, setSalesAgents] = useState([]);
   const [callingAgents, setCallingAgents] = useState([]);
+  const [allUsers, setAllUsers] = useState([]);
   const [customers, setCustomers] = useState([]);
   
   // User Creation State
   const [newUsername, setNewUsername] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [newRole, setNewRole] = useState('calling');
 
   // User Edit State
   const [editingUserId, setEditingUserId] = useState(null);
@@ -124,7 +129,12 @@ function AdminDashboard({ user, onLogout }) {
     if (exportStartDate && exportEndDate) {
       url += `?startDate=${exportStartDate}&endDate=${exportEndDate}`;
     }
-    window.open(url, '_blank');
+    const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', '');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
   };
 
   const handleLeadClick = async (lead) => {
@@ -141,7 +151,12 @@ function AdminDashboard({ user, onLogout }) {
   const fetchData = async () => {
     try {
       // Fetch Stats
-      const statsUrl = globalAgentFilter ? `${API_URL}/stats?agent=${encodeURIComponent(globalAgentFilter)}` : `${API_URL}/stats`;
+      const statsParams = new URLSearchParams();
+      if (globalAgentFilter) statsParams.set('agent', globalAgentFilter);
+      if (overviewStartDate) statsParams.set('startDate', overviewStartDate);
+      if (overviewEndDate) statsParams.set('endDate', overviewEndDate);
+      statsParams.set('_t', String(Date.now()));
+      const statsUrl = `${API_URL}/stats?${statsParams.toString()}`;
       const statsRes = await axios.get(statsUrl);
       setStats(statsRes.data);
 
@@ -152,6 +167,7 @@ function AdminDashboard({ user, onLogout }) {
       // Fetch Calling Agents
       const usersRes = await axios.get(`${API_URL}/users`);
       setCallingAgents(usersRes.data.filter(u => u.role === 'calling'));
+      setAllUsers(usersRes.data);
       
       // Customers are now fetched separately via fetchCustomers
     } catch (err) {
@@ -162,7 +178,7 @@ function AdminDashboard({ user, onLogout }) {
   useEffect(() => {
     fetchData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [globalAgentFilter]);
+  }, [globalAgentFilter, overviewStartDate, overviewEndDate]);
 
   const handleFetchGoogleSheets = async () => {
     setLoading(true);
@@ -197,10 +213,11 @@ function AdminDashboard({ user, onLogout }) {
       await axios.post(`${API_URL}/users/create`, {
         username: newUsername,
         password: newPassword,
-        role: 'calling'
+        role: newRole
       });
       setNewUsername('');
       setNewPassword('');
+      setNewRole('calling');
       alert("User created successfully!");
       fetchData();
     } catch (err) {
@@ -271,11 +288,13 @@ function AdminDashboard({ user, onLogout }) {
     const m = (model || '').toUpperCase().trim();
     if (m.includes('TVS BIKE') || m.includes('HERO BIKE')) return '2W';
     if (m.includes('PIAGGIO DIESEL') || m.includes('PIAGGIO PETROL') || m.includes('TVS KEKE') || m.includes('PIAGGIO USED KEKE')) return '3W_REFINANCE';
+    if (m === 'TV' || m.includes('AIR CONDITIONER') || m.includes('REFRIGERATOR') || m.includes('CHEST FREEZER')) return 'HOME_APPLIANCES';
     return 'OTHER';
   };
 
   const agentAggregations2W = {};
   const agentAggregations3WRef = {};
+  const agentAggregationsAppliances = {};
 
   filteredAgentLeads.forEach(item => {
     const cat = getCategory(item.model);
@@ -285,18 +304,26 @@ function AdminDashboard({ user, onLogout }) {
     } else if (cat === '3W_REFINANCE') {
       if (!agentAggregations3WRef[item.sales_agent]) agentAggregations3WRef[item.sales_agent] = 0;
       agentAggregations3WRef[item.sales_agent] += item.count;
+    } else if (cat === 'HOME_APPLIANCES') {
+      if (!agentAggregationsAppliances[item.sales_agent]) agentAggregationsAppliances[item.sales_agent] = 0;
+      agentAggregationsAppliances[item.sales_agent] += item.count;
     }
   });
   
   const agentChartData2W = Object.keys(agentAggregations2W).map(key => ({
     agent: key,
     leads: agentAggregations2W[key]
-  })).sort((a,b) => b.leads - a.leads).slice(0, 10);
+  })).sort((a,b) => b.leads - a.leads).slice(0, 8);
   
   const agentChartData3WRef = Object.keys(agentAggregations3WRef).map(key => ({
     agent: key,
     leads: agentAggregations3WRef[key]
-  })).sort((a,b) => b.leads - a.leads).slice(0, 10);
+  })).sort((a,b) => b.leads - a.leads).slice(0, 8);
+
+  const agentChartDataAppliances = Object.keys(agentAggregationsAppliances).map(key => ({
+    agent: key,
+    leads: agentAggregationsAppliances[key]
+  })).sort((a,b) => b.leads - a.leads).slice(0, 8);
 
   // Conversion Funnel Data
   const funnelData = [
@@ -320,13 +347,13 @@ function AdminDashboard({ user, onLogout }) {
             className={`nav-item ${activeTab === 'overview' ? 'active' : ''}`}
             onClick={() => setActiveTab('overview')}
           >
-            <PieChartIcon size={18} /> SALES AGENT REPORT
+            <PieChartIcon size={18} /> <span>DASHBOARD</span>
           </button>
           <button 
             className={`nav-item ${activeTab === 'allocations' ? 'active' : ''}`}
             onClick={() => setActiveTab('allocations')}
           >
-            <Users size={18} /> Portfolio Mapping
+            <Users size={18} /> <span>Portfolio Mapping</span>
           </button>
           <button 
             className={`nav-item ${activeTab === 'users' ? 'active' : ''}`}
@@ -338,13 +365,19 @@ function AdminDashboard({ user, onLogout }) {
             className={`nav-item ${activeTab === 'agent_reports' ? 'active' : ''}`}
             onClick={() => setActiveTab('agent_reports')}
           >
-            <BarChart2 size={18} /> Agent Reports
+            <BarChart2 size={18} /> <span>Calling Agent Reports</span>
+          </button>
+          <button
+            className={`nav-item ${activeTab === 'sales_agent_reports' ? 'active' : ''}`}
+            onClick={() => setActiveTab('sales_agent_reports')}
+          >
+            <ClipboardList size={18} /> <span>Sales Agent Reports</span>
           </button>
           <button 
             className={`nav-item ${activeTab === 'database' ? 'active' : ''}`}
             onClick={() => setActiveTab('database')}
           >
-            <Database size={18} /> Lead Database
+            <Database size={18} /> <span>Lead Database</span>
           </button>
         </nav>
         
@@ -361,10 +394,11 @@ function AdminDashboard({ user, onLogout }) {
       <div className="crm-main">
         <header className="crm-header flex-between">
           <h1>{
-            activeTab === 'overview' ? 'SALES AGENT REPORT' : 
+            activeTab === 'overview' ? 'DASHBOARD' : 
             activeTab === 'allocations' ? 'Sales Agent Portfolio Mapping' : 
-            activeTab === 'users' ? 'Manage Calling Agents' :
-            activeTab === 'agent_reports' ? 'Agent Performance Reports' :
+            activeTab === 'users' ? 'Manage Users & Agents' :
+            activeTab === 'agent_reports' ? 'Calling Agent Reports' :
+            activeTab === 'sales_agent_reports' ? 'Sales Agent Reports' :
             'Lead Database'
           }</h1>
           <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
@@ -375,21 +409,58 @@ function AdminDashboard({ user, onLogout }) {
           </div>
         </header>
 
-        <div className="crm-content">
+        <div className={`crm-content ${activeTab === 'overview' ? 'overview-no-scroll' : ''}`}>
           
           {/* TAB: OVERVIEW */}
           {activeTab === 'overview' && (
-            <div className="tab-pane animate-slide-up">
+            <div className="tab-pane animate-slide-up" style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden', gap: '0.65rem' }}>
               
-              <div className="flex-between glass-panel" style={{ padding: '1.25rem 1.5rem', borderRadius: '12px', marginBottom: '2.5rem', border: '1px solid var(--border-color)', background: 'linear-gradient(to right, rgba(255,255,255,0.02), transparent)' }}>
-                <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <PieChartIcon size={20} color="var(--primary)" /> Performance Dashboard
+              {/* Top Filter Bar (Agent + Date Range) */}
+              <div className="flex-between glass-panel" style={{ padding: '0.5rem 1rem', borderRadius: '10px', border: '1px solid var(--border-color)', background: '#ffffff', flexShrink: 0, gap: '0.75rem', flexWrap: 'wrap' }}>
+                <h3 style={{ margin: 0, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap' }}>
+                  <PieChartIcon size={18} color="var(--primary)" /> Performance Dashboard
                 </h3>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span style={{ fontSize: '0.9rem', fontWeight: 500, color: 'var(--text-secondary)' }}>Filter by Sales Agent:</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--text-secondary)' }}>From:</span>
+                  <input
+                    type="date"
+                    className="input-control select-premium"
+                    style={{ padding: '0.28rem 0.5rem', fontSize: '0.8rem', width: 'auto' }}
+                    value={overviewStartDate}
+                    onChange={(e) => {
+                      setOverviewStartDate(e.target.value);
+                      setSelectedDateFilter(null);
+                    }}
+                  />
+                  <span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--text-secondary)' }}>To:</span>
+                  <input
+                    type="date"
+                    className="input-control select-premium"
+                    style={{ padding: '0.28rem 0.5rem', fontSize: '0.8rem', width: 'auto' }}
+                    value={overviewEndDate}
+                    onChange={(e) => {
+                      setOverviewEndDate(e.target.value);
+                      setSelectedDateFilter(null);
+                    }}
+                  />
+                  {(overviewStartDate || overviewEndDate) && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      style={{ padding: '0.28rem 0.6rem', fontSize: '0.78rem' }}
+                      onClick={() => {
+                        setOverviewStartDate('');
+                        setOverviewEndDate('');
+                        setSelectedDateFilter(null);
+                      }}
+                    >
+                      Clear Dates
+                    </button>
+                  )}
+                  <span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--text-secondary)', marginLeft: '0.25rem' }}>Sales Agent:</span>
                   <select 
                     className="input-control select-premium" 
-                    style={{ width: '250px' }}
+                    style={{ width: '195px', padding: '0.28rem 0.6rem', fontSize: '0.8rem' }}
                     value={globalAgentFilter}
                     onChange={(e) => setGlobalAgentFilter(e.target.value)}
                   >
@@ -401,122 +472,107 @@ function AdminDashboard({ user, onLogout }) {
                 </div>
               </div>
 
-              {/* Stat Cards */}
-              <div className="stat-grid">
-                <div className="stat-card glass-panel">
-                  <div className="stat-icon" style={{ background: 'rgba(99, 102, 241, 0.1)', color: '#6366f1' }}>
-                    <Users size={24} />
+              {/* Compact Stat Strip */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.75rem', flexShrink: 0 }}>
+                <div className="glass-panel" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.5rem 1rem', borderRadius: '10px', background: '#ffffff' }}>
+                  <div style={{ width: '36px', height: '36px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(99, 102, 241, 0.12)', color: '#6366f1', flexShrink: 0 }}>
+                    <Users size={18} />
                   </div>
-                  <div className="stat-info">
-                    <h3>Total Leads</h3>
-                    <p className="stat-value">{stats.totalLeads.toLocaleString()}</p>
-                  </div>
-                </div>
-                
-                <div className="stat-card glass-panel">
-                  <div className="stat-icon" style={{ background: 'rgba(16, 185, 129, 0.1)', color: '#10b981' }}>
-                    <TrendingUp size={24} />
-                  </div>
-                  <div className="stat-info">
-                    <h3>Converted (PAID)</h3>
-                    <p className="stat-value">{stats.convertedLeads.toLocaleString()}</p>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', minWidth: 0 }}>
+                    <span style={{ fontSize: '1.35rem', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1 }}>{stats.totalLeads.toLocaleString()}</span>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', whiteSpace: 'nowrap' }}>Total Leads</span>
                   </div>
                 </div>
                 
-                <div className="stat-card glass-panel">
-                  <div className="stat-icon" style={{ background: 'rgba(245, 158, 11, 0.1)', color: '#f59e0b' }}>
-                    <PhoneCall size={24} />
+                <div className="glass-panel" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.5rem 1rem', borderRadius: '10px', background: '#ffffff' }}>
+                  <div style={{ width: '36px', height: '36px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(16, 185, 129, 0.12)', color: '#10b981', flexShrink: 0 }}>
+                    <TrendingUp size={18} />
                   </div>
-                  <div className="stat-info">
-                    <h3>Active Sales Agents</h3>
-                    <p className="stat-value">{salesAgents.filter(a => a.is_active === 1).length}</p>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', minWidth: 0 }}>
+                    <span style={{ fontSize: '1.35rem', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1 }}>{stats.convertedLeads.toLocaleString()}</span>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', whiteSpace: 'nowrap' }}>Converted (PAID)</span>
+                  </div>
+                </div>
+                
+                <div className="glass-panel" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.5rem 1rem', borderRadius: '10px', background: '#ffffff' }}>
+                  <div style={{ width: '36px', height: '36px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(245, 158, 11, 0.12)', color: '#f59e0b', flexShrink: 0 }}>
+                    <PhoneCall size={18} />
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', minWidth: 0 }}>
+                    <span style={{ fontSize: '1.35rem', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1 }}>{salesAgents.filter(a => a.is_active === 1).length}</span>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', whiteSpace: 'nowrap' }}>Active Sales Agents</span>
                   </div>
                 </div>
               </div>
 
-              {/* Interactive Charts */}
-              <div className="charts-grid" style={{ marginBottom: '1.5rem' }}>
-                
-                <div className="chart-card glass-panel" style={{ gridColumn: 'span 2' }}>
-                  <div className="flex-between">
-                    <h3>Daily Total Leads</h3>
-                    {selectedDateFilter && (
-                      <button className="btn btn-icon" onClick={() => setSelectedDateFilter(null)} style={{ fontSize: '0.8rem', padding: '4px 8px', background: 'var(--primary)', color: 'white', borderRadius: '4px', border: 'none' }}>
-                        Clear Filter
-                      </button>
-                    )}
+              {/* Daily Total Leads Chart (Top Half) */}
+              <div className="glass-panel" style={{ padding: '0.65rem 1rem', borderRadius: '12px', display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, background: '#ffffff' }}>
+                <div className="flex-between" style={{ marginBottom: '0.25rem', flexShrink: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.75rem' }}>
+                    <h3 style={{ margin: 0, fontSize: '0.95rem' }}>Daily Total Leads</h3>
+                    <span className="text-secondary" style={{ fontSize: '0.75rem' }}>Click a bar to filter agent charts by date</span>
                   </div>
-                  <p className="text-secondary" style={{ fontSize: '0.85rem', marginBottom: '1rem' }}>Click a bar to filter the Agent Chart by that specific date.</p>
-                  <div style={{ height: '380px' }}>
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={dailyChartData} margin={{ top: 20, right: 20, left: 0, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-color)" />
-                        <XAxis dataKey="date" tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} />
-                        <YAxis tick={{ fill: 'var(--text-secondary)' }} />
-                        <Tooltip 
-                          cursor={{ fill: 'rgba(255,255,255,0.05)' }}
-                          contentStyle={{ borderRadius: '8px', background: 'var(--bg-surface)', border: '1px solid var(--border-color)' }}
-                        />
-                        <Bar 
-                          dataKey="leads" 
-                          fill="#10b981" 
-                          radius={[4, 4, 0, 0]} 
-                          onClick={(data) => {
-                            if(data && data.date) setSelectedDateFilter(data.date);
-                          }}
-                          style={{ cursor: 'pointer' }}
-                        >
-                          <LabelList dataKey="leads" position="center" fill="#fff" fontSize={12} fontWeight={600} />
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
+                  {selectedDateFilter && (
+                    <button className="btn btn-icon" onClick={() => setSelectedDateFilter(null)} style={{ fontSize: '0.75rem', padding: '2px 8px', background: 'var(--primary-accent)', color: 'white', borderRadius: '4px', border: 'none', cursor: 'pointer' }}>
+                      Clear Date ({selectedDateFilter})
+                    </button>
+                  )}
                 </div>
-
+                <div style={{ flex: 1, minHeight: 0, width: '100%' }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={dailyChartData} margin={{ top: 18, right: 12, left: -12, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-color)" />
+                      <XAxis dataKey="date" tick={{ fill: 'var(--text-secondary)', fontSize: 10 }} />
+                      <YAxis tick={{ fill: 'var(--text-secondary)', fontSize: 11 }} />
+                      <Tooltip 
+                        cursor={{ fill: 'rgba(15,23,42,0.04)' }}
+                        contentStyle={{ borderRadius: '8px', background: '#ffffff', border: '1px solid var(--border-color)' }}
+                      />
+                      <Bar 
+                        dataKey="leads" 
+                        fill="#10b981" 
+                        radius={[4, 4, 0, 0]} 
+                        onClick={(data) => {
+                          if (data && data.date) setSelectedDateFilter(data.date);
+                        }}
+                        style={{ cursor: 'pointer' }}
+                      >
+                        <LabelList dataKey="leads" position="top" fill="#0f172a" fontSize={10} fontWeight={600} />
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
               </div>
 
-              <div className="charts-grid">
-                
-                <div className="chart-card glass-panel" style={{ gridColumn: 'span 1' }}>
-                  <h3>Agent Wise 2W Leads {selectedDateFilter && <span className="badge badge-interested">({selectedDateFilter})</span>}</h3>
-                  <div style={{ height: '380px', marginTop: '1rem' }}>
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={agentChartData2W} margin={{ top: 20, right: 20, left: 0, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-color)" />
-                        <XAxis dataKey="agent" tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} />
-                        <YAxis tick={{ fill: 'var(--text-secondary)' }} />
-                        <Tooltip 
-                          cursor={{ fill: 'rgba(255,255,255,0.05)' }}
-                          contentStyle={{ borderRadius: '8px', background: 'var(--bg-surface)', border: '1px solid var(--border-color)' }}
-                        />
-                        <Bar dataKey="leads" fill="#6366f1" radius={[4, 4, 0, 0]}>
-                          <LabelList dataKey="leads" position="center" fill="#fff" fontSize={12} fontWeight={600} />
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer>
+              {/* Bottom Row: 3 Equal Category Charts (No Overflow / No Scroll) */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.75rem', flex: 1.15, minHeight: 0 }}>
+                {[
+                  { title: 'Agent Wise 2W Leads', data: agentChartData2W, color: '#6366f1' },
+                  { title: 'Agent Wise 3W & Refinance', data: agentChartData3WRef, color: '#10b981' },
+                  { title: 'Agent Wise Home Appliances', data: agentChartDataAppliances, color: '#f59e0b' }
+                ].map(chart => (
+                  <div key={chart.title} className="glass-panel" style={{ padding: '0.65rem 0.9rem', borderRadius: '12px', display: 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0, background: '#ffffff' }}>
+                    <h3 style={{ margin: '0 0 0.25rem 0', fontSize: '0.9rem', flexShrink: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {chart.title} {selectedDateFilter && <span className="badge badge-interested">({selectedDateFilter})</span>}
+                    </h3>
+                    <div style={{ flex: 1, minHeight: 0, width: '100%' }}>
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={chart.data} margin={{ top: 18, right: 8, left: -18, bottom: 2 }}>
+                          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-color)" />
+                          <XAxis dataKey="agent" interval={0} angle={-22} textAnchor="end" height={42} tick={{ fill: 'var(--text-secondary)', fontSize: 10 }} tickFormatter={(v) => (v && v.length > 10 ? `${v.slice(0, 10)}…` : v)} />
+                          <YAxis tick={{ fill: 'var(--text-secondary)', fontSize: 10 }} />
+                          <Tooltip 
+                            cursor={{ fill: 'rgba(15,23,42,0.04)' }}
+                            contentStyle={{ borderRadius: '8px', background: '#ffffff', border: '1px solid var(--border-color)' }}
+                          />
+                          <Bar dataKey="leads" fill={chart.color} radius={[4, 4, 0, 0]}>
+                            <LabelList dataKey="leads" position="top" fill="#0f172a" fontSize={10} fontWeight={600} />
+                          </Bar>
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
                   </div>
-                </div>
-
-                <div className="chart-card glass-panel" style={{ gridColumn: 'span 1' }}>
-                  <h3>Agent Wise 3W & Refinance Leads {selectedDateFilter && <span className="badge badge-interested">({selectedDateFilter})</span>}</h3>
-                  <div style={{ height: '380px', marginTop: '1rem' }}>
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={agentChartData3WRef} margin={{ top: 20, right: 20, left: 0, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-color)" />
-                        <XAxis dataKey="agent" tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} />
-                        <YAxis tick={{ fill: 'var(--text-secondary)' }} />
-                        <Tooltip 
-                          cursor={{ fill: 'rgba(255,255,255,0.05)' }}
-                          contentStyle={{ borderRadius: '8px', background: 'var(--bg-surface)', border: '1px solid var(--border-color)' }}
-                        />
-                        <Bar dataKey="leads" fill="#10b981" radius={[4, 4, 0, 0]}>
-                          <LabelList dataKey="leads" position="center" fill="#fff" fontSize={12} fontWeight={600} />
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-
+                ))}
               </div>
             </div>
           )}
@@ -632,9 +688,9 @@ function AdminDashboard({ user, onLogout }) {
                 </div>
 
                 <div className="glass-panel p-6">
-                  <h3 style={{ marginBottom: '1.5rem' }}>Active Calling Agents</h3>
+                  <h3 style={{ marginBottom: '1.5rem' }}>Manage All Users</h3>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                    {callingAgents.map(agent => (
+                    {allUsers.map(agent => (
                       <div key={agent.id} style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '1rem', background: 'rgba(255,255,255,0.05)', borderRadius: '8px', border: '1px solid var(--border-color)', justifyContent: 'space-between' }}>
                         
                         {editingUserId === agent.id ? (
@@ -663,7 +719,7 @@ function AdminDashboard({ user, onLogout }) {
                               <div>
                                 <strong style={{ textDecoration: agent.active === 0 ? 'line-through' : 'none', color: agent.active === 0 ? 'var(--text-secondary)' : 'inherit' }}>{agent.username}</strong>
                                 {agent.active === 0 && <span className="badge" style={{ backgroundColor: 'var(--danger)', color: 'white', marginLeft: '8px', fontSize: '0.7rem' }}>Inactive</span>}
-                                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>ID: {agent.id} • Role: Calling</div>
+                                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>ID: {agent.id} • Role: {agent.role === 'admin' ? 'Admin' : 'Calling Agent'}</div>
                               </div>
                             </div>
                             <div style={{ display: 'flex', gap: '8px' }}>
@@ -689,6 +745,13 @@ function AdminDashboard({ user, onLogout }) {
           {activeTab === 'agent_reports' && (
             <div className="tab-pane animate-slide-up" style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
               <AgentReports />
+            </div>
+          )}
+
+          {/* TAB: SALES AGENT REPORTS */}
+          {activeTab === 'sales_agent_reports' && (
+            <div className="tab-pane animate-slide-up" style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+              <SalesAgentReports />
             </div>
           )}
 

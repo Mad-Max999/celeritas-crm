@@ -14,6 +14,19 @@ function AgentReports() {
   const [reportStats, setReportStats] = useState(null);
   const [loading, setLoading] = useState(false);
 
+  const handleExportNegative = () => {
+    let url = `${API_URL}/export-negative?startDate=${startDate}&endDate=${endDate}`;
+    if (selectedAgentId !== 'all') {
+      url += `&agentId=${selectedAgentId}`;
+    }
+    const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', '');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+  };
+
   useEffect(() => {
     const fetchAgents = async () => {
       try {
@@ -166,13 +179,18 @@ function AgentReports() {
           <input type="date" className="input-control select-premium" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
         </div>
 
-        <div style={{ minWidth: '250px' }}>
-          <select className="input-control select-premium" value={selectedAgentId} onChange={(e) => setSelectedAgentId(e.target.value)}>
-            <option value="all">-- All Calling Agents --</option>
-            {agents.map(a => (
-              <option key={a.id} value={a.id}>{a.username}</option>
-            ))}
-          </select>
+        <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+          <div style={{ minWidth: '250px' }}>
+            <select className="input-control select-premium" value={selectedAgentId} onChange={(e) => setSelectedAgentId(e.target.value)}>
+              <option value="all">-- All Calling Agents --</option>
+              {agents.map(a => (
+                <option key={a.id} value={a.id}>{a.username}</option>
+              ))}
+            </select>
+          </div>
+          <button className="btn btn-primary" onClick={handleExportNegative} style={{ whiteSpace: 'nowrap', padding: '0.5rem 1rem' }}>
+            Download Unreachable/Negative
+          </button>
         </div>
       </div>
 

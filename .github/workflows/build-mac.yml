@@ -1,0 +1,91 @@
+name: Build macOS Universal
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'GitHub Release tag to attach Mac installers to (e.g. v1.1.6). Leave blank to use package.json version.'
+        required: false
+        default: ''
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-mac:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install root and frontend dependencies
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+        run: |
+          npm ci
+          npm --prefix frontend ci
+
+      - name: Build frontend bundle
+        run: npm --prefix frontend run build
+
+      - name: Generate macOS app icon (.icns)
+        run: |
+          mkdir -p build /tmp/celeritas.iconset
+          sips -Z 1024 frontend/public/logo.png --out /tmp/logo_fit.png
+          sips -p 1024 1024 --padColor FFFFFF /tmp/logo_fit.png --out /tmp/icon_1024.png
+          sips -z 16 16     /tmp/icon_1024.png --out /tmp/celeritas.iconset/icon_16x16.png
+          sips -z 32 32     /tmp/icon_1024.png --out /tmp/celeritas.iconset/icon_16x16@2x.png
+          sips -z 32 32     /tmp/icon_1024.png --out /tmp/celeritas.iconset/icon_32x32.png
+          sips -z 64 64     /tmp/icon_1024.png --out /tmp/celeritas.iconset/icon_32x32@2x.png
+          sips -z 128 128   /tmp/icon_1024.png --out /tmp/celeritas.iconset/icon_128x128.png
+          sips -z 256 256   /tmp/icon_1024.png --out /tmp/celeritas.iconset/icon_128x128@2x.png
+          sips -z 256 256   /tmp/icon_1024.png --out /tmp/celeritas.iconset/icon_256x256.png
+          sips -z 512 512   /tmp/icon_1024.png --out /tmp/celeritas.iconset/icon_256x256@2x.png
+          sips -z 512 512   /tmp/icon_1024.png --out /tmp/celeritas.iconset/icon_512x512.png
+          cp /tmp/icon_1024.png /tmp/celeritas.iconset/icon_512x512@2x.png
+          iconutil -c icns /tmp/celeritas.iconset -o build/icon.icns
+
+      - name: Build macOS Universal DMG and ZIP
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder -m --publish never
+
+      - name: Determine target release tag
+        id: tag
+        shell: bash
+        run: |
+          if [ -n "${{ github.event.inputs.release_tag }}" ]; then
+            TAG="${{ github.event.inputs.release_tag }}"
+          elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+          else
+            VER=$(node -p "require('./package.json').version")
+            TAG="v${VER}"
+          fi
+          echo "value=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload macOS Universal artifacts to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.tag.outputs.value }}"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "$TAG" --notes "Celeritas CRM $TAG"
+          fi
+          ls -la dist-electron-v28/
+          ASSETS=()
+          for f in dist-electron-v28/*.dmg dist-electron-v28/*.dmg.blockmap dist-electron-v28/*-mac.zip dist-electron-v28/*-mac.zip.blockmap dist-electron-v28/latest-mac.yml; do
+            if [ -f "$f" ]; then
+              ASSETS+=("$f")
+            fi
+          done
+          gh release upload "$TAG" "${ASSETS[@]}" --clobber

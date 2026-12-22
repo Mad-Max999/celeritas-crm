@@ -1,11 +1,12 @@
 {
   "name": "sales-database",
-  "version": "1.0.2",
-  "description": "",
+  "version": "1.1.6",
+  "description": "Celeritas CRM Desktop Application",
   "main": "electron-main.js",
   "scripts": {
     "start": "electron .",
-    "build": "electron-builder -w"
+    "build": "electron-builder -w",
+    "build:mac": "electron-builder -m"
   },
   "keywords": [],
   "author": "",
@@ -13,22 +14,20 @@
   "type": "commonjs",
   "devDependencies": {
     "electron": "^43.3.0",
-    "electron-builder": "^26.15.3"
+    "electron-builder": "^26.15.3",
+    "png-to-ico": "^3.0.2",
+    "puppeteer": "^25.5.0"
   },
   "dependencies": {
-    "@ngrok/ngrok": "^1.7.0",
     "axios": "^1.19.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "electron-updater": "^6.8.9",
     "express": "^5.2.1",
-    "jsdom": "^29.1.1",
     "node-cron": "^4.6.0",
     "papaparse": "^5.5.4",
-    "pg": "^8.22.0",
-    "png-to-ico": "^3.0.2",
-    "puppeteer": "^25.5.0"
+    "pg": "^8.22.0"
   },
   "build": {
     "appId": "com.celeritas.crm",
@@ -38,6 +37,25 @@
     },
     "win": {
       "target": "nsis"
+    },
+    "mac": {
+      "category": "public.app-category.business",
+      "icon": "build/icon.icns",
+      "identity": null,
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
+        }
+      ]
     },
     "files": [
       "electron-main.js",
@@ -51,9 +69,18 @@
       {
         "provider": "github",
         "owner": "Mad-Max999",
-        "repo": "celeritas-crm",
-        "releaseType": "release"
+        "repo": "celeritas-crm"
       }
-    ]
+    ],
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": false,
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
   }
 }

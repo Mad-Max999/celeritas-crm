@@ -360,22 +360,39 @@ h1, h2, h3, h4, h5, h6 {
   border-right: 1px solid var(--border-color);
   display: flex;
   flex-direction: column;
-  padding: 1.5rem;
+  padding: 1.5rem 0;
   background: var(--bg-surface);
+  overflow: hidden;
+  white-space: nowrap;
+  position: relative;
+  z-index: 100;
+  flex-shrink: 0;
 }
 
 .sidebar-brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: flex-start;
+  padding: 0 20px;
   margin-bottom: 2rem;
+  width: 260px;
 }
+
+.sidebar-logo {
+  height: 40px;
+  object-fit: contain;
+  transition: transform 0.3s ease;
+}
+
+
 
 .sidebar-brand h2 {
   font-size: 1.25rem;
   font-weight: 700;
   color: var(--text-primary);
 }
+
+
 
 .sidebar-nav {
   flex: 1;
@@ -387,17 +404,34 @@ h1, h2, h3, h4, h5, h6 {
 .nav-item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
+  gap: 16px;
+  padding: 12px 30px;
   background: transparent;
   border: none;
   color: var(--text-primary);
   font-size: 0.95rem;
   font-weight: 500;
-  border-radius: 8px;
+  border-radius: 0;
   cursor: pointer;
   transition: all 0.2s ease;
   text-align: left;
+  width: 260px;
+}
+
+.nav-item:hover {
+  background: rgba(16, 185, 129, 0.05);
+  border-right: 3px solid var(--primary-accent);
+}
+
+.nav-item.active {
+  background: rgba(16, 185, 129, 0.1);
+  color: var(--primary-accent);
+  border-right: 3px solid var(--primary-accent);
+}
+
+.nav-item svg {
+  color: inherit;
+  min-width: 20px;
 }
 
 .nav-item:hover {
@@ -417,6 +451,7 @@ h1, h2, h3, h4, h5, h6 {
 
 .crm-main {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -424,7 +459,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .crm-header {
-  padding: 1.5rem 2.5rem;
+  padding: 1rem 2rem;
   background: rgba(255, 255, 255, 0.7);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border-color);
@@ -452,9 +487,15 @@ h1, h2, h3, h4, h5, h6 {
 .crm-content {
   padding: 2.5rem;
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
+}
+
+.crm-content.overview-no-scroll {
+  padding: 0.75rem 1.25rem;
+  overflow: hidden;
 }
 
 /* Stat Cards */
@@ -596,4 +637,51 @@ h1, h2, h3, h4, h5, h6 {
 
 .animate-slide-up {
   animation: slideUp 0.3s ease forwards;
+}
+
+/* Sales Agent Reports 2-row sticky grouped table */
+.sales-report-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.85rem;
+}
+
+.sales-report-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.sales-report-table thead th {
+  position: static;
+  box-shadow: none;
+  background: #f8fafc;
+}
+
+.sales-report-table tfoot {
+  position: sticky;
+  bottom: 0;
+  z-index: 9;
+}
+
+.sales-report-table .sticky-agent-col {
+  position: sticky;
+  left: 0;
+  z-index: 6;
+  background: #ffffff;
+}
+
+.sales-report-table thead .sticky-agent-col {
+  z-index: 12;
+  background: #f8fafc;
+}
+
+.sales-report-table tfoot .sticky-agent-col {
+  z-index: 11;
+  background: #f1f5f9;
+}
+
+.sales-report-table tbody tr:hover td {
+  background-color: #f1f5f9;
 }

@@ -1,4 +1,9 @@
 node_modules
-dist-electron-*
+dist-electron*
 .env*
 scratch
+frontend/dist
+updater_*.txt
+upload*.js
+check_*.js
+backend/check*.js

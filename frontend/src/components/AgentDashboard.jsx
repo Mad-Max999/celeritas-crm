@@ -46,7 +46,7 @@ function AgentDashboard({ user, searchQuery }) {
 
   const fetchAllocatedCustomers = async () => {
     try {
-      const res = await axios.get(`${API_URL}/customers?role=calling&userId=${user.id}`);
+      const res = await axios.get(`${API_URL}/customers?role=calling&userId=${user.id}&_t=${Date.now()}`);
       setCustomers(res.data.customers || []);
       // Reset visible counts when fetching fresh data
       setVisibleCounts({ new: 20, contacting: 20, progress: 20, potential: 20, closed: 20, lost: 20 });
@@ -64,7 +64,7 @@ function AgentDashboard({ user, searchQuery }) {
 
   const fetchAgentStats = async () => {
     try {
-      const res = await axios.get(`${API_URL}/agent-stats?userId=${user.id}`);
+      const res = await axios.get(`${API_URL}/agent-stats?userId=${user.id}&_t=${Date.now()}`);
       setStats(res.data);
     } catch (err) {
       console.error(err);
@@ -134,64 +134,64 @@ function AgentDashboard({ user, searchQuery }) {
             </button>
           </div>
         </div>
-                                <div style={{ display: 'flex', gap: '2rem', flexWrap: 'wrap', flex: 1, marginLeft: '1rem', justifyContent: 'flex-end', alignItems: 'center' }}>
-          
-          <div onClick={() => setStatFilter('ALL')} style={{ padding: '0.5rem 1rem', borderRight: '1px solid var(--border-color)', minWidth: '130px', cursor: 'pointer', background: statFilter === 'ALL' ? 'rgba(255,255,255,0.05)' : 'transparent', borderRadius: '8px' }}>
-            <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Total Calls</div>
-            <div style={{ fontSize: '2rem', fontWeight: '800', color: 'var(--text-primary)', marginTop: '4px' }}>{stats.callsMade || 0}</div>
-          </div>
-
-          <div onClick={() => setStatFilter(statFilter === 'POSITIVE' ? 'ALL' : 'POSITIVE')} style={{ padding: '0.5rem 1rem', borderRight: '1px solid var(--border-color)', minWidth: '150px', cursor: 'pointer', background: statFilter === 'POSITIVE' ? 'rgba(255,255,255,0.05)' : 'transparent', borderRadius: '8px' }}>
-            <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--success)', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'flex', gap: '8px', alignItems: 'center' }}>
-              Positive <span className="badge badge-interested" style={{ padding: '2px 6px', fontSize: '0.7rem' }}>{stats.callsMade > 0 ? Math.round((stats.positive / stats.callsMade) * 100) : 0}%</span>
+        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', flex: 1, marginLeft: '1rem', justifyContent: 'flex-end', alignItems: 'center' }}>
+            
+            <div onClick={() => setStatFilter('ALL')} style={{ padding: '0.75rem 1.5rem', borderRight: '1px solid var(--border-color)', minWidth: '160px', cursor: 'pointer', background: statFilter === 'ALL' ? 'rgba(255,255,255,0.05)' : 'transparent', borderRadius: '8px' }}>
+              <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Total Calls</div>
+              <div style={{ fontSize: '2rem', fontWeight: '800', color: 'var(--text-primary)', marginTop: '4px' }}>{stats.callsMade || 0}</div>
             </div>
-            <div style={{ fontSize: '2rem', fontWeight: '800', color: 'var(--success)', marginTop: '4px' }}>{stats.positive || 0}</div>
-            <div style={{ display: 'flex', gap: '10px', fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '6px' }}>
-              <span>Int: <strong style={{color: 'var(--text-primary)'}}>{stats.interestedCount || 0}</strong></span>
-              <span>Pot: <strong style={{color: 'var(--text-primary)'}}>{stats.potentialCount || 0}</strong></span>
-              <span>NRY: <strong style={{color: 'var(--text-primary)'}}>{stats.notReadyCount || 0}</strong></span>
-            </div>
-          </div>
 
-          <div onClick={() => setStatFilter(statFilter === 'UNREACHABLE' ? 'ALL' : 'UNREACHABLE')} style={{ padding: '0.5rem 1rem', borderRight: '1px solid var(--border-color)', minWidth: '150px', cursor: 'pointer', background: statFilter === 'UNREACHABLE' ? 'rgba(255,255,255,0.05)' : 'transparent', borderRadius: '8px' }}>
-            <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--warning)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Unreachable</div>
-            <div style={{ fontSize: '2rem', fontWeight: '800', color: 'var(--warning)', marginTop: '4px' }}>{stats.unreachable || 0}</div>
-            <div style={{ display: 'flex', gap: '10px', fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '6px' }}>
-              <span>Busy: <strong style={{color: 'var(--text-primary)'}}>{stats.busyCount || 0}</strong></span>
-              <span>Off: <strong style={{color: 'var(--text-primary)'}}>{stats.switchOffCount || 0}</strong></span>
-              <span>NoAns: <strong style={{color: 'var(--text-primary)'}}>{stats.notAnsweringCount || 0}</strong></span>
-            </div>
-          </div>
-
-          <div onClick={() => setStatFilter(statFilter === 'NEGATIVE' ? 'ALL' : 'NEGATIVE')} style={{ padding: '0.5rem 1rem', borderRight: '1px solid var(--border-color)', minWidth: '130px', cursor: 'pointer', background: statFilter === 'NEGATIVE' ? 'rgba(255,255,255,0.05)' : 'transparent', borderRadius: '8px' }}>
-            <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--danger)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Negative</div>
-            <div style={{ fontSize: '2rem', fontWeight: '800', color: 'var(--danger)', marginTop: '4px' }}>{stats.negative || 0}</div>
-            <div style={{ display: 'flex', gap: '10px', fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '6px' }}>
-              <span>NotInt: <strong style={{color: 'var(--text-primary)'}}>{stats.notInterestedCount || 0}</strong></span>
-              <span>Wrong: <strong style={{color: 'var(--text-primary)'}}>{stats.wrongNumberCount || 0}</strong></span>
-            </div>
-          </div>
-
-          <div style={{ padding: '0.5rem 1rem', borderRight: '1px solid var(--border-color)', minWidth: '130px' }}>
-            <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Follow-ups</div>
-            <div style={{ display: 'flex', gap: '20px', marginTop: '4px' }}>
-              <div onClick={() => setStatFilter(statFilter === 'TODAY' ? 'ALL' : 'TODAY')} style={{ cursor: 'pointer', padding: '0 4px', background: statFilter === 'TODAY' ? 'rgba(255,255,255,0.05)' : 'transparent', borderRadius: '4px' }}>
-                <div style={{ fontSize: '1.5rem', fontWeight: '800', color: 'var(--warning)' }}>{stats.followUpsToday || 0}</div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Today</div>
+            <div onClick={() => setStatFilter(statFilter === 'POSITIVE' ? 'ALL' : 'POSITIVE')} style={{ padding: '0.75rem 1.5rem', borderRight: '1px solid var(--border-color)', minWidth: '180px', cursor: 'pointer', background: statFilter === 'POSITIVE' ? 'rgba(255,255,255,0.05)' : 'transparent', borderRadius: '8px' }}>
+              <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--success)', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'flex', gap: '8px', alignItems: 'center' }}>
+                Positive <span className="badge badge-interested" style={{ padding: '2px 6px', fontSize: '0.7rem' }}>{stats.callsMade > 0 ? Math.round((stats.positive / stats.callsMade) * 100) : 0}%</span>
               </div>
-              <div onClick={() => setStatFilter(statFilter === 'OVERDUE' ? 'ALL' : 'OVERDUE')} style={{ cursor: 'pointer', padding: '0 4px', background: statFilter === 'OVERDUE' ? 'rgba(255,255,255,0.05)' : 'transparent', borderRadius: '4px' }}>
-                <div style={{ fontSize: '1.5rem', fontWeight: '800', color: 'var(--danger)' }}>{stats.overdueFollowUps || 0}</div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Overdue</div>
+              <div style={{ fontSize: '2rem', fontWeight: '800', color: 'var(--success)', marginTop: '4px' }}>{stats.positive || 0}</div>
+              <div style={{ display: 'flex', gap: '12px', fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '6px' }}>
+                <span>Int: <strong style={{color: 'var(--text-primary)'}}>{stats.interestedCount || 0}</strong></span>
+                <span>Pot: <strong style={{color: 'var(--text-primary)'}}>{stats.potentialCount || 0}</strong></span>
+                <span>NRY: <strong style={{color: 'var(--text-primary)'}}>{stats.notReadyCount || 0}</strong></span>
               </div>
             </div>
-          </div>
 
-          <div onClick={() => setStatFilter(statFilter === 'CLOSED' ? 'ALL' : 'CLOSED')} style={{ padding: '0.5rem 1rem', minWidth: '100px', cursor: 'pointer', background: statFilter === 'CLOSED' ? 'rgba(255,255,255,0.05)' : 'transparent', borderRadius: '8px' }}>
-            <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--primary-accent)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Closed Today</div>
-            <div style={{ fontSize: '2rem', fontWeight: '800', color: 'var(--primary-accent)', marginTop: '4px' }}>{stats.leadsClosed || 0}</div>
-          </div>
+            <div onClick={() => setStatFilter(statFilter === 'UNREACHABLE' ? 'ALL' : 'UNREACHABLE')} style={{ padding: '0.75rem 1.5rem', borderRight: '1px solid var(--border-color)', minWidth: '180px', cursor: 'pointer', background: statFilter === 'UNREACHABLE' ? 'rgba(255,255,255,0.05)' : 'transparent', borderRadius: '8px' }}>
+              <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--warning)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Unreachable</div>
+              <div style={{ fontSize: '2rem', fontWeight: '800', color: 'var(--warning)', marginTop: '4px' }}>{stats.unreachable || 0}</div>
+              <div style={{ display: 'flex', gap: '12px', fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '6px' }}>
+                <span>Busy: <strong style={{color: 'var(--text-primary)'}}>{stats.busyCount || 0}</strong></span>
+                <span>Off: <strong style={{color: 'var(--text-primary)'}}>{stats.switchOffCount || 0}</strong></span>
+                <span>NoAns: <strong style={{color: 'var(--text-primary)'}}>{stats.notAnsweringCount || 0}</strong></span>
+              </div>
+            </div>
 
-        </div>
+            <div onClick={() => setStatFilter(statFilter === 'NEGATIVE' ? 'ALL' : 'NEGATIVE')} style={{ padding: '0.75rem 1.5rem', borderRight: '1px solid var(--border-color)', minWidth: '160px', cursor: 'pointer', background: statFilter === 'NEGATIVE' ? 'rgba(255,255,255,0.05)' : 'transparent', borderRadius: '8px' }}>
+              <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--danger)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Negative</div>
+              <div style={{ fontSize: '2rem', fontWeight: '800', color: 'var(--danger)', marginTop: '4px' }}>{stats.negative || 0}</div>
+              <div style={{ display: 'flex', gap: '12px', fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '6px' }}>
+                <span>NotInt: <strong style={{color: 'var(--text-primary)'}}>{stats.notInterestedCount || 0}</strong></span>
+                <span>Wrong: <strong style={{color: 'var(--text-primary)'}}>{stats.wrongNumberCount || 0}</strong></span>
+              </div>
+            </div>
+
+            <div style={{ padding: '0.75rem 1.5rem', borderRight: '1px solid var(--border-color)', minWidth: '160px' }}>
+              <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Follow-ups</div>
+              <div style={{ display: 'flex', gap: '20px', marginTop: '4px' }}>
+                <div onClick={() => setStatFilter(statFilter === 'TODAY' ? 'ALL' : 'TODAY')} style={{ cursor: 'pointer', padding: '0 4px', background: statFilter === 'TODAY' ? 'rgba(255,255,255,0.05)' : 'transparent', borderRadius: '4px' }}>
+                  <div style={{ fontSize: '1.5rem', fontWeight: '800', color: 'var(--warning)' }}>{stats.followUpsToday || 0}</div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Today</div>
+                </div>
+                <div onClick={() => setStatFilter(statFilter === 'OVERDUE' ? 'ALL' : 'OVERDUE')} style={{ cursor: 'pointer', padding: '0 4px', background: statFilter === 'OVERDUE' ? 'rgba(255,255,255,0.05)' : 'transparent', borderRadius: '4px' }}>
+                  <div style={{ fontSize: '1.5rem', fontWeight: '800', color: 'var(--danger)' }}>{stats.overdueFollowUps || 0}</div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Overdue</div>
+                </div>
+              </div>
+            </div>
+
+            <div onClick={() => setStatFilter(statFilter === 'CLOSED' ? 'ALL' : 'CLOSED')} style={{ padding: '0.75rem 1.5rem', minWidth: '140px', cursor: 'pointer', background: statFilter === 'CLOSED' ? 'rgba(255,255,255,0.05)' : 'transparent', borderRadius: '8px' }}>
+              <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--primary-accent)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Closed Today</div>
+              <div style={{ fontSize: '2rem', fontWeight: '800', color: 'var(--primary-accent)', marginTop: '4px' }}>{stats.leadsClosed || 0}</div>
+            </div>
+
+          </div>
       </div>
 
       <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
@@ -325,33 +325,45 @@ function AgentDashboard({ user, searchQuery }) {
             </button>
           </div>
 
-          <div style={{ padding: '1.5rem', borderBottom: '1px solid var(--border-color)' }}>
-            <form onSubmit={handleUpdateCall}>
-              <h4 style={{ marginBottom: '1rem' }}>Update Lead Status</h4>
-              
-              <div className="input-group">
-                <label>Call Status</label>
-                <select className="input-control select-premium" value={status} onChange={e => setStatus(e.target.value)} required>
-                  <option value="">Select Status...</option>
-                  {CALL_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
-                </select>
+          {selectedCustomer.status !== 'PAID' ? (
+            <div style={{ padding: '1.5rem', borderBottom: '1px solid var(--border-color)' }}>
+              <form onSubmit={handleUpdateCall}>
+                <h4 style={{ marginBottom: '1rem' }}>Update Lead Status</h4>
+                
+                <div className="input-group">
+                  <label>Call Status</label>
+                  <select className="input-control select-premium" value={status} onChange={e => setStatus(e.target.value)} required>
+                    <option value="">Select Status...</option>
+                    {CALL_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
+                  </select>
+                </div>
+                
+                <div className="input-group">
+                  <label>Calling Remarks</label>
+                  <textarea className="input-control" rows="3" value={remarks} onChange={e => setRemarks(e.target.value)} placeholder="Enter notes from the call..." required />
+                </div>
+                
+                <div className="input-group">
+                  <label>Next Call Reschedule Date</label>
+                  <input type="date" className="input-control select-premium" value={nextCallDate} onChange={e => setNextCallDate(e.target.value)} disabled={status === 'PAID'} />
+                </div>
+                
+                <button type="submit" className="btn btn-primary w-full flex-center" disabled={updating}>
+                  {updating ? 'Saving...' : 'Save Update'} <ChevronRight size={18} style={{ marginLeft: '8px' }} />
+                </button>
+              </form>
+            </div>
+          ) : (
+            <div style={{ padding: '1.5rem', borderBottom: '1px solid var(--border-color)', background: 'rgba(16, 185, 129, 0.05)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--success)' }}>
+                <CheckCircle size={20} />
+                <h4 style={{ margin: 0 }}>Lead Closed (Paid)</h4>
               </div>
-              
-              <div className="input-group">
-                <label>Calling Remarks</label>
-                <textarea className="input-control" rows="3" value={remarks} onChange={e => setRemarks(e.target.value)} placeholder="Enter notes from the call..." required />
-              </div>
-              
-              <div className="input-group">
-                <label>Next Call Reschedule Date</label>
-                <input type="date" className="input-control select-premium" value={nextCallDate} onChange={e => setNextCallDate(e.target.value)} />
-              </div>
-              
-              <button type="submit" className="btn btn-primary w-full flex-center" disabled={updating}>
-                {updating ? 'Saving...' : 'Save Update'} <ChevronRight size={18} style={{ marginLeft: '8px' }} />
-              </button>
-            </form>
-          </div>
+              <p style={{ margin: '0.5rem 0 0 0', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+                This lead has been marked as paid and is now read-only.
+              </p>
+            </div>
+          )}
 
           <div style={{ padding: '1.5rem', flex: 1 }}>
             <h4 style={{ marginBottom: '1rem' }}>Interaction Timeline</h4>
